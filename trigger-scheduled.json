@@ -1,0 +1,17 @@
+{
+  "name": "SSL Expiry Sweep (Daily)",
+  "type": "schedule",
+  "enabled": true,
+  "actionType": "automations",
+  "actionId": "ssl_expiry_sweep",
+  "description": "Daily sweep of all tracked SSL certificates. Triggers auto-renewal for certs within 30 days of expiry. Alerts at 14, 7, and 1 day thresholds.",
+  "schedule": {
+    "cron": "0 6 * * *",
+    "timezone": "UTC"
+  },
+  "schema": {
+    "type": "object",
+    "properties": {}
+  },
+  "jst": ""
+}

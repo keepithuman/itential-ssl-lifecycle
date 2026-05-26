@@ -1,0 +1,212 @@
+{
+  "automation": {
+    "name": "WF-05 SSL Expiry Sweep",
+    "description": "Queries the secrets backend for all tracked certificates. Returns those within alert/renewal thresholds. Called daily by the scheduled trigger. The orchestrator uses the results to trigger renewals.",
+    "type": "automation",
+    "canvasVersion": 3,
+    "encodingVersion": 1,
+    "font_size": 12,
+    "_id": "6ea4a61c-99a8-4eac-8054-79842c65fc27",
+    "tasks": {
+      "workflow_start": {
+        "name": "workflow_start",
+        "groups": [],
+        "nodeLocation": { "x": 200, "y": 600 }
+      },
+      "e5a1": {
+        "name": "runService",
+        "canvasName": "e5a1",
+        "summary": "Run SSL expiry sweep",
+        "description": "Calls IAG ssl_expiry_sweep to query the secrets backend for all tracked certs and identify those within alert thresholds",
+        "location": "Application",
+        "locationType": null,
+        "app": "GatewayManager",
+        "type": "automatic",
+        "displayName": "GatewayManager",
+        "variables": {
+          "incoming": {
+            "serviceName": "ssl_expiry_sweep",
+            "clusterId": "",
+            "params": {
+              "secrets_backend": { "task": "job", "value": "secrets_backend" },
+              "backend_config": { "task": "job", "value": "backend_config" },
+              "cert_index_path": { "task": "job", "value": "cert_index_path" },
+              "alert_thresholds": { "task": "job", "value": "alert_thresholds" }
+            },
+            "inventory": ""
+          },
+          "outgoing": {
+            "result": null
+          },
+          "error": "",
+          "decorators": []
+        },
+        "groups": [],
+        "actor": "Pronghorn",
+        "scheduled": false,
+        "nodeLocation": { "x": 450, "y": 600 }
+      },
+      "e5b1": {
+        "name": "query",
+        "canvasName": "e5b1",
+        "summary": "Extract expiring_certs from sweep result",
+        "description": "Reads the expiring_certs array from the sweep service response and stores it as a job variable",
+        "location": "Application",
+        "locationType": null,
+        "app": "WorkFlowEngine",
+        "type": "operation",
+        "displayName": "WorkFlowEngine",
+        "variables": {
+          "incoming": {
+            "pass_on_null": false,
+            "query": "expiring_certs",
+            "obj": "$var.e5a1.result"
+          },
+          "outgoing": {
+            "return_data": "$var.job.expiring_certs"
+          },
+          "error": "",
+          "decorators": []
+        },
+        "groups": [],
+        "actor": "Pronghorn",
+        "scheduled": false,
+        "nodeLocation": { "x": 700, "y": 600 }
+      },
+      "e5b2": {
+        "name": "query",
+        "canvasName": "e5b2",
+        "summary": "Extract total_checked from sweep result",
+        "description": "Reads the total_checked count from the sweep service response and stores it as a job variable",
+        "location": "Application",
+        "locationType": null,
+        "app": "WorkFlowEngine",
+        "type": "operation",
+        "displayName": "WorkFlowEngine",
+        "variables": {
+          "incoming": {
+            "pass_on_null": false,
+            "query": "total_checked",
+            "obj": "$var.e5a1.result"
+          },
+          "outgoing": {
+            "return_data": "$var.job.total_checked"
+          },
+          "error": "",
+          "decorators": []
+        },
+        "groups": [],
+        "actor": "Pronghorn",
+        "scheduled": false,
+        "nodeLocation": { "x": 950, "y": 600 }
+      },
+      "e5c1": {
+        "name": "newVariable",
+        "canvasName": "e5c1",
+        "summary": "Set sweep_status to success",
+        "description": "Records successful completion of the expiry sweep",
+        "location": "Application",
+        "locationType": null,
+        "app": "WorkFlowEngine",
+        "type": "operation",
+        "displayName": "WorkFlowEngine",
+        "variables": {
+          "incoming": {
+            "name": "sweep_status",
+            "value": "success"
+          },
+          "outgoing": {
+            "value": null
+          },
+          "error": "",
+          "decorators": []
+        },
+        "groups": [],
+        "actor": "Pronghorn",
+        "scheduled": false,
+        "nodeLocation": { "x": 1200, "y": 600 }
+      },
+      "e5e1": {
+        "name": "newVariable",
+        "canvasName": "e5e1",
+        "summary": "Set sweep_status to error",
+        "description": "Records failure when the ssl_expiry_sweep service call errors out",
+        "location": "Application",
+        "locationType": null,
+        "app": "WorkFlowEngine",
+        "type": "operation",
+        "displayName": "WorkFlowEngine",
+        "variables": {
+          "incoming": {
+            "name": "sweep_status",
+            "value": "error"
+          },
+          "outgoing": {
+            "value": null
+          },
+          "error": "",
+          "decorators": []
+        },
+        "groups": [],
+        "actor": "Pronghorn",
+        "scheduled": false,
+        "nodeLocation": { "x": 450, "y": 800 }
+      },
+      "workflow_end": {
+        "name": "workflow_end",
+        "groups": [],
+        "nodeLocation": { "x": 1450, "y": 600 }
+      }
+    },
+    "transitions": {
+      "workflow_start": {
+        "e5a1": { "type": "standard", "state": "success" }
+      },
+      "e5a1": {
+        "e5b1": { "type": "standard", "state": "success" },
+        "e5e1": { "type": "standard", "state": "error" }
+      },
+      "e5b1": {
+        "e5b2": { "type": "standard", "state": "success" }
+      },
+      "e5b2": {
+        "e5c1": { "type": "standard", "state": "success" }
+      },
+      "e5c1": {
+        "workflow_end": { "type": "standard", "state": "success" }
+      },
+      "e5e1": {
+        "workflow_end": { "type": "standard", "state": "success" }
+      },
+      "workflow_end": {}
+    },
+    "groups": [],
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "secrets_backend": { "title": "secrets_backend", "type": "string" },
+        "backend_config": { "title": "backend_config", "type": "object" },
+        "cert_index_path": { "title": "cert_index_path", "type": "string" },
+        "alert_thresholds": {
+          "title": "alert_thresholds",
+          "type": "array",
+          "items": { "type": "integer" },
+          "default": [30, 14, 7, 1]
+        }
+      },
+      "required": [
+        "secrets_backend",
+        "backend_config",
+        "cert_index_path"
+      ]
+    },
+    "outputSchema": {
+      "type": "object",
+      "properties": {
+        "expiring_certs": { "title": "expiring_certs", "type": "array" },
+        "total_checked": { "title": "total_checked", "type": "number" },
+        "sweep_status": { "title": "sweep_status", "type": "string" }
+      }
+    }
+  }
+}

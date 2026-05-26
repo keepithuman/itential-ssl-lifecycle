@@ -1,0 +1,492 @@
+{
+  "automation": {
+    "_id": "d6f69fcc-88c1-4207-87ac-b54eb08d8e97",
+    "name": "ssl_orchestrator",
+    "description": "Orchestrates the full SSL certificate lifecycle — approval gate (skipped for renewals), CSR generation, CA submission, deployment to each endpoint, and audit record. For multiple endpoints, extend by adding additional WF-03 childJob tasks (one task per endpoint) chained after d4d1.",
+    "type": "automation",
+    "canvasVersion": 3,
+    "encodingVersion": 1,
+    "font_size": 12,
+    "tasks": {
+      "workflow_start": {
+        "name": "workflow_start",
+        "groups": [],
+        "nodeLocation": { "x": 200, "y": 600 }
+      },
+      "d4a1": {
+        "name": "evaluation",
+        "canvasName": "evaluation",
+        "summary": "Is renewal?",
+        "description": "Checks whether is_renewal is true. If true, skip the manual approval gate and go directly to CSR generation.",
+        "location": "Application",
+        "locationType": null,
+        "app": "WorkFlowEngine",
+        "type": "operation",
+        "displayName": "WorkFlowEngine",
+        "variables": {
+          "incoming": {
+            "all_true_flag": true,
+            "evaluation_groups": [
+              {
+                "all_true_flag": true,
+                "evaluations": [
+                  {
+                    "operand_1": { "task": "job", "variable": "is_renewal" },
+                    "operator": "==",
+                    "operand_2": { "task": "static", "variable": "true" }
+                  }
+                ]
+              }
+            ]
+          },
+          "outgoing": { "result": null },
+          "error": "",
+          "decorators": []
+        },
+        "groups": [],
+        "actor": "Pronghorn",
+        "scheduled": false,
+        "nodeLocation": { "x": 450, "y": 600 }
+      },
+      "d4a2": {
+        "name": "manual",
+        "canvasName": "manual",
+        "summary": "Manual Approval Gate",
+        "description": "Pauses the workflow and presents an approval request to the engineer. Required for new certificate requests. Skipped for renewals.",
+        "location": "Application",
+        "locationType": null,
+        "app": "WorkFlowEngine",
+        "type": "operation",
+        "displayName": "WorkFlowEngine",
+        "variables": {
+          "incoming": {
+            "message": "Please review and approve the SSL certificate request for domain: $var.job.domain"
+          },
+          "outgoing": { "approved": null },
+          "error": "",
+          "decorators": []
+        },
+        "groups": [],
+        "actor": "Pronghorn",
+        "scheduled": false,
+        "nodeLocation": { "x": 700, "y": 800 }
+      },
+      "d4b1": {
+        "name": "childJob",
+        "canvasName": "childJob",
+        "summary": "WF-01 Generate CSR",
+        "description": "Runs WF-01 Generate CSR as a child job. Generates the private key and CSR, stores the key in the secrets backend, and returns csr_pem and key_ref.",
+        "location": "Application",
+        "locationType": null,
+        "app": "WorkFlowEngine",
+        "type": "operation",
+        "displayName": "WorkFlowEngine",
+        "variables": {
+          "incoming": {
+            "task": "",
+            "workflow": "@c7f6ad7d1169759472ae0424: WF-01 Generate CSR",
+            "variables": {
+              "domain": { "task": "job", "value": "domain" },
+              "sans": { "task": "job", "value": "sans" },
+              "key_type": { "task": "job", "value": "key_type" },
+              "secrets_backend": { "task": "job", "value": "secrets_backend" },
+              "backend_config": { "task": "job", "value": "backend_config" },
+              "secret_path_prefix": { "task": "job", "value": "secret_path_prefix" }
+            },
+            "data_array": "",
+            "transformation": "",
+            "loopType": ""
+          },
+          "outgoing": { "job_details": null },
+          "error": "",
+          "decorators": []
+        },
+        "groups": [],
+        "actor": "job",
+        "scheduled": false,
+        "nodeLocation": { "x": 950, "y": 600 }
+      },
+      "d4b2": {
+        "name": "query",
+        "canvasName": "query",
+        "summary": "Extract csr_pem from WF-01",
+        "description": "Queries the WF-01 child job result to extract csr_pem and store it as a job variable.",
+        "location": "Application",
+        "locationType": null,
+        "app": "WorkFlowEngine",
+        "type": "operation",
+        "displayName": "WorkFlowEngine",
+        "variables": {
+          "incoming": {
+            "pass_on_null": false,
+            "query": "variables.csr_pem",
+            "obj": "$var.d4b1.job_details"
+          },
+          "outgoing": { "return_data": "$var.job.csr_pem" },
+          "error": "",
+          "decorators": []
+        },
+        "groups": [],
+        "actor": "Pronghorn",
+        "scheduled": false,
+        "nodeLocation": { "x": 1200, "y": 600 }
+      },
+      "d4b3": {
+        "name": "query",
+        "canvasName": "query",
+        "summary": "Extract key_ref from WF-01",
+        "description": "Queries the WF-01 child job result to extract key_ref and store it as a job variable.",
+        "location": "Application",
+        "locationType": null,
+        "app": "WorkFlowEngine",
+        "type": "operation",
+        "displayName": "WorkFlowEngine",
+        "variables": {
+          "incoming": {
+            "pass_on_null": false,
+            "query": "variables.key_ref",
+            "obj": "$var.d4b1.job_details"
+          },
+          "outgoing": { "return_data": "$var.job.key_ref" },
+          "error": "",
+          "decorators": []
+        },
+        "groups": [],
+        "actor": "Pronghorn",
+        "scheduled": false,
+        "nodeLocation": { "x": 1400, "y": 600 }
+      },
+      "d4c1": {
+        "name": "childJob",
+        "canvasName": "childJob",
+        "summary": "WF-02 Obtain Certificate",
+        "description": "Runs WF-02 Obtain Certificate as a child job. Submits the CSR to the configured CA (ACME or Vault PKI), stores the signed certificate, and returns cert_ref and expires_at.",
+        "location": "Application",
+        "locationType": null,
+        "app": "WorkFlowEngine",
+        "type": "operation",
+        "displayName": "WorkFlowEngine",
+        "variables": {
+          "incoming": {
+            "task": "",
+            "workflow": "@c7f6ad7d1169759472ae0424: WF-02 Obtain Certificate",
+            "variables": {
+              "csr_pem": { "task": "job", "value": "csr_pem" },
+              "ca_type": { "task": "job", "value": "ca_type" },
+              "domain": { "task": "job", "value": "domain" },
+              "sans": { "task": "job", "value": "sans" },
+              "secrets_backend": { "task": "job", "value": "secrets_backend" },
+              "backend_config": { "task": "job", "value": "backend_config" },
+              "cert_path_prefix": { "task": "job", "value": "cert_path_prefix" },
+              "acme_account_key_ref": { "task": "job", "value": "acme_account_key_ref" },
+              "acme_directory_url": { "task": "static", "value": "" },
+              "vault_url": { "task": "job", "value": "vault_url" },
+              "vault_token": { "task": "job", "value": "vault_token" },
+              "vault_pki_mount": { "task": "job", "value": "vault_pki_mount" },
+              "vault_pki_role": { "task": "job", "value": "vault_pki_role" }
+            },
+            "data_array": "",
+            "transformation": "",
+            "loopType": ""
+          },
+          "outgoing": { "job_details": null },
+          "error": "",
+          "decorators": []
+        },
+        "groups": [],
+        "actor": "job",
+        "scheduled": false,
+        "nodeLocation": { "x": 1600, "y": 600 }
+      },
+      "d4c2": {
+        "name": "query",
+        "canvasName": "query",
+        "summary": "Extract cert_ref from WF-02",
+        "description": "Queries the WF-02 child job result to extract cert_ref and store it as a job variable.",
+        "location": "Application",
+        "locationType": null,
+        "app": "WorkFlowEngine",
+        "type": "operation",
+        "displayName": "WorkFlowEngine",
+        "variables": {
+          "incoming": {
+            "pass_on_null": false,
+            "query": "variables.cert_ref",
+            "obj": "$var.d4c1.job_details"
+          },
+          "outgoing": { "return_data": "$var.job.cert_ref" },
+          "error": "",
+          "decorators": []
+        },
+        "groups": [],
+        "actor": "Pronghorn",
+        "scheduled": false,
+        "nodeLocation": { "x": 1850, "y": 600 }
+      },
+      "d4c3": {
+        "name": "query",
+        "canvasName": "query",
+        "summary": "Extract expires_at from WF-02",
+        "description": "Queries the WF-02 child job result to extract expires_at and store it as a job variable.",
+        "location": "Application",
+        "locationType": null,
+        "app": "WorkFlowEngine",
+        "type": "operation",
+        "displayName": "WorkFlowEngine",
+        "variables": {
+          "incoming": {
+            "pass_on_null": false,
+            "query": "variables.expires_at",
+            "obj": "$var.d4c1.job_details"
+          },
+          "outgoing": { "return_data": "$var.job.expires_at" },
+          "error": "",
+          "decorators": []
+        },
+        "groups": [],
+        "actor": "Pronghorn",
+        "scheduled": false,
+        "nodeLocation": { "x": 2050, "y": 600 }
+      },
+      "d4d1": {
+        "name": "childJob",
+        "canvasName": "childJob",
+        "summary": "WF-03 Deploy Certificate",
+        "description": "Runs WF-03 Deploy Certificate as a child job for the first endpoint. Retrieves the certificate from the secrets backend and deploys it to the target host. To support multiple endpoints, add additional WF-03 childJob tasks (d4d1a, d4d1b, etc.) chained after this task — one per endpoint.",
+        "location": "Application",
+        "locationType": null,
+        "app": "WorkFlowEngine",
+        "type": "operation",
+        "displayName": "WorkFlowEngine",
+        "variables": {
+          "incoming": {
+            "task": "",
+            "workflow": "@c7f6ad7d1169759472ae0424: WF-03 Deploy Certificate",
+            "variables": {
+              "cert_ref": { "task": "job", "value": "cert_ref" },
+              "key_ref": { "task": "job", "value": "key_ref" },
+              "domain": { "task": "job", "value": "domain" },
+              "sans": { "task": "job", "value": "sans" },
+              "expires_at": { "task": "job", "value": "expires_at" },
+              "cert_path_prefix": { "task": "job", "value": "cert_path_prefix" },
+              "secrets_backend": { "task": "job", "value": "secrets_backend" },
+              "backend_config": { "task": "job", "value": "backend_config" },
+              "endpoints": { "task": "job", "value": "endpoints" },
+              "endpoint_type": { "task": "job", "value": "endpoint_type" },
+              "host": { "task": "job", "value": "host" },
+              "port": { "task": "job", "value": "port" }
+            },
+            "data_array": "",
+            "transformation": "",
+            "loopType": ""
+          },
+          "outgoing": { "job_details": null },
+          "error": "",
+          "decorators": []
+        },
+        "groups": [],
+        "actor": "job",
+        "scheduled": false,
+        "nodeLocation": { "x": 2250, "y": 600 }
+      },
+      "d4d2": {
+        "name": "query",
+        "canvasName": "query",
+        "summary": "Extract deploy_status from WF-03",
+        "description": "Queries the WF-03 child job result to extract deploy_status and store it as a job variable.",
+        "location": "Application",
+        "locationType": null,
+        "app": "WorkFlowEngine",
+        "type": "operation",
+        "displayName": "WorkFlowEngine",
+        "variables": {
+          "incoming": {
+            "pass_on_null": false,
+            "query": "variables.deploy_status",
+            "obj": "$var.d4d1.job_details"
+          },
+          "outgoing": { "return_data": "$var.job.deploy_status" },
+          "error": "",
+          "decorators": []
+        },
+        "groups": [],
+        "actor": "Pronghorn",
+        "scheduled": false,
+        "nodeLocation": { "x": 2500, "y": 600 }
+      },
+      "d4d3": {
+        "name": "evaluation",
+        "canvasName": "evaluation",
+        "summary": "Deploy success?",
+        "description": "Checks whether deploy_status equals 'success'. Routes to the success path (record orchestrator_status=success) or the failure path (record orchestrator_status=failed).",
+        "location": "Application",
+        "locationType": null,
+        "app": "WorkFlowEngine",
+        "type": "operation",
+        "displayName": "WorkFlowEngine",
+        "variables": {
+          "incoming": {
+            "all_true_flag": true,
+            "evaluation_groups": [
+              {
+                "all_true_flag": true,
+                "evaluations": [
+                  {
+                    "operand_1": { "task": "job", "variable": "deploy_status" },
+                    "operator": "==",
+                    "operand_2": { "task": "static", "variable": "success" }
+                  }
+                ]
+              }
+            ]
+          },
+          "outgoing": { "result": null },
+          "error": "",
+          "decorators": []
+        },
+        "groups": [],
+        "actor": "Pronghorn",
+        "scheduled": false,
+        "nodeLocation": { "x": 2700, "y": 600 }
+      },
+      "d4f1": {
+        "name": "newVariable",
+        "canvasName": "newVariable",
+        "summary": "Set orchestrator_status = success",
+        "description": "Records orchestrator_status as success after all stages (CSR, CA submission, deployment) complete successfully.",
+        "location": "Application",
+        "locationType": null,
+        "app": "WorkFlowEngine",
+        "type": "operation",
+        "displayName": "WorkFlowEngine",
+        "variables": {
+          "incoming": { "name": "orchestrator_status", "value": "success" },
+          "outgoing": { "value": "$var.job.orchestrator_status" },
+          "error": "",
+          "decorators": []
+        },
+        "groups": [],
+        "actor": "Pronghorn",
+        "scheduled": false,
+        "nodeLocation": { "x": 2950, "y": 400 }
+      },
+      "d4e1": {
+        "name": "newVariable",
+        "canvasName": "newVariable",
+        "summary": "Set orchestrator_status = failed",
+        "description": "Records orchestrator_status as failed when any stage (CSR generation, CA submission, or deployment) encounters an error.",
+        "location": "Application",
+        "locationType": null,
+        "app": "WorkFlowEngine",
+        "type": "operation",
+        "displayName": "WorkFlowEngine",
+        "variables": {
+          "incoming": { "name": "orchestrator_status", "value": "failed" },
+          "outgoing": { "value": "$var.job.orchestrator_status" },
+          "error": "",
+          "decorators": []
+        },
+        "groups": [],
+        "actor": "Pronghorn",
+        "scheduled": false,
+        "nodeLocation": { "x": 2950, "y": 800 }
+      },
+      "workflow_end": {
+        "name": "workflow_end",
+        "groups": [],
+        "nodeLocation": { "x": 3200, "y": 600 }
+      }
+    },
+    "transitions": {
+      "workflow_start": {
+        "d4a1": { "type": "standard", "state": "success" }
+      },
+      "d4a1": {
+        "d4b1": { "type": "standard", "state": "success" },
+        "d4a2": { "type": "standard", "state": "failure" }
+      },
+      "d4a2": {
+        "d4b1": { "type": "standard", "state": "success" }
+      },
+      "d4b1": {
+        "d4b2": { "type": "standard", "state": "success" },
+        "d4e1": { "type": "standard", "state": "error" }
+      },
+      "d4b2": {
+        "d4b3": { "type": "standard", "state": "success" }
+      },
+      "d4b3": {
+        "d4c1": { "type": "standard", "state": "success" }
+      },
+      "d4c1": {
+        "d4c2": { "type": "standard", "state": "success" },
+        "d4e1": { "type": "standard", "state": "error" }
+      },
+      "d4c2": {
+        "d4c3": { "type": "standard", "state": "success" }
+      },
+      "d4c3": {
+        "d4d1": { "type": "standard", "state": "success" }
+      },
+      "d4d1": {
+        "d4d2": { "type": "standard", "state": "success" },
+        "d4e1": { "type": "standard", "state": "error" }
+      },
+      "d4d2": {
+        "d4d3": { "type": "standard", "state": "success" }
+      },
+      "d4d3": {
+        "d4f1": { "type": "standard", "state": "success" },
+        "d4e1": { "type": "standard", "state": "failure" }
+      },
+      "d4f1": {
+        "workflow_end": { "type": "standard", "state": "success" }
+      },
+      "d4e1": {
+        "workflow_end": { "type": "standard", "state": "success" }
+      },
+      "workflow_end": {}
+    },
+    "groups": [],
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "domain": { "title": "domain", "type": "string" },
+        "sans": {
+          "title": "sans",
+          "type": "array",
+          "items": { "type": "string" }
+        },
+        "key_type": { "title": "key_type", "type": "string", "default": "rsa2048" },
+        "ca_type": { "title": "ca_type", "type": "string" },
+        "secrets_backend": { "title": "secrets_backend", "type": "string" },
+        "backend_config": { "title": "backend_config", "type": "object" },
+        "endpoints": {
+          "title": "endpoints",
+          "type": "array",
+          "items": { "type": "object" }
+        },
+        "cert_path_prefix": { "title": "cert_path_prefix", "type": "string" },
+        "secret_path_prefix": { "title": "secret_path_prefix", "type": "string" },
+        "is_renewal": { "title": "is_renewal", "type": "boolean", "default": false },
+        "acme_account_key_ref": { "title": "acme_account_key_ref", "type": "string" },
+        "vault_url": { "title": "vault_url", "type": "string" },
+        "vault_token": { "title": "vault_token", "type": "string" },
+        "vault_pki_mount": { "title": "vault_pki_mount", "type": "string" },
+        "vault_pki_role": { "title": "vault_pki_role", "type": "string" }
+      },
+      "required": ["domain", "sans", "ca_type", "secrets_backend", "backend_config", "endpoints", "cert_path_prefix", "secret_path_prefix"]
+    },
+    "outputSchema": {
+      "type": "object",
+      "properties": {
+        "orchestrator_status": { "title": "orchestrator_status", "type": "string" },
+        "cert_ref": { "title": "cert_ref", "type": "string" },
+        "expires_at": { "title": "expires_at", "type": "string" },
+        "deploy_status": { "title": "deploy_status", "type": "string" },
+        "csr_pem": { "title": "csr_pem", "type": "string" },
+        "key_ref": { "title": "key_ref", "type": "string" }
+      }
+    }
+  }
+}

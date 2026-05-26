@@ -1,0 +1,339 @@
+{
+  "automation": {
+    "_id": "1c80fed4-30fd-481c-868b-5c54295b6285",
+    "name": "WF-02 Obtain Certificate",
+    "description": "Submits CSR to the configured CA (Let's Encrypt ACME or Vault PKI). Stores cert and chain in secrets backend. Returns cert_ref, chain_ref, expires_at.",
+    "type": "automation",
+    "canvasVersion": 3,
+    "encodingVersion": 1,
+    "font_size": 12,
+    "tasks": {
+      "workflow_start": {
+        "name": "workflow_start",
+        "groups": [],
+        "nodeLocation": { "x": 200, "y": 600 }
+      },
+      "b2a1": {
+        "name": "evaluation",
+        "canvasName": "evaluation",
+        "summary": "Branch on ca_type",
+        "description": "Evaluates whether ca_type equals acme to route to the ACME or Vault PKI service path",
+        "location": "Application",
+        "locationType": null,
+        "app": "WorkFlowEngine",
+        "type": "operation",
+        "displayName": "WorkFlowEngine",
+        "variables": {
+          "incoming": {
+            "all_true_flag": true,
+            "evaluation_groups": [
+              {
+                "all_true_flag": true,
+                "evaluations": [
+                  {
+                    "operand_1": { "task": "job", "variable": "ca_type" },
+                    "operator": "==",
+                    "operand_2": { "task": "static", "variable": "acme" }
+                  }
+                ]
+              }
+            ]
+          },
+          "outgoing": { "return_value": null },
+          "error": "",
+          "decorators": []
+        },
+        "groups": [],
+        "actor": "Pronghorn",
+        "scheduled": false,
+        "nodeLocation": { "x": 450, "y": 600 }
+      },
+      "b2b1": {
+        "name": "runService",
+        "canvasName": "runService",
+        "summary": "Obtain cert via ACME",
+        "description": "Calls ssl_obtain_acme IAG service to obtain a certificate via Let's Encrypt ACME protocol",
+        "location": "Application",
+        "locationType": null,
+        "app": "GatewayManager",
+        "type": "automatic",
+        "displayName": "GatewayManager",
+        "variables": {
+          "incoming": {
+            "serviceName": "ssl_obtain_acme",
+            "clusterId": "",
+            "params": {
+              "csr_pem": { "task": "job", "value": "csr_pem" },
+              "acme_account_key_ref": { "task": "job", "value": "acme_account_key_ref" },
+              "acme_directory_url": { "task": "job", "value": "acme_directory_url" },
+              "domains": { "task": "job", "value": "sans" },
+              "secrets_backend": { "task": "job", "value": "secrets_backend" },
+              "backend_config": { "task": "job", "value": "backend_config" },
+              "cert_path_prefix": { "task": "job", "value": "cert_path_prefix" }
+            },
+            "inventory": ""
+          },
+          "outgoing": { "result": null },
+          "error": "",
+          "decorators": []
+        },
+        "groups": [],
+        "actor": "Pronghorn",
+        "scheduled": false,
+        "nodeLocation": { "x": 700, "y": 400 }
+      },
+      "b2b2": {
+        "name": "runService",
+        "canvasName": "runService",
+        "summary": "Obtain cert via Vault PKI",
+        "description": "Calls ssl_obtain_vault_pki IAG service to obtain a certificate via HashiCorp Vault PKI",
+        "location": "Application",
+        "locationType": null,
+        "app": "GatewayManager",
+        "type": "automatic",
+        "displayName": "GatewayManager",
+        "variables": {
+          "incoming": {
+            "serviceName": "ssl_obtain_vault_pki",
+            "clusterId": "",
+            "params": {
+              "csr_pem": { "task": "job", "value": "csr_pem" },
+              "vault_url": { "task": "job", "value": "vault_url" },
+              "vault_token": { "task": "job", "value": "vault_token" },
+              "vault_pki_mount": { "task": "job", "value": "vault_pki_mount" },
+              "vault_pki_role": { "task": "job", "value": "vault_pki_role" },
+              "domain": { "task": "job", "value": "domain" },
+              "sans": { "task": "job", "value": "sans" },
+              "secrets_backend": { "task": "job", "value": "secrets_backend" },
+              "backend_config": { "task": "job", "value": "backend_config" },
+              "cert_path_prefix": { "task": "job", "value": "cert_path_prefix" }
+            },
+            "inventory": ""
+          },
+          "outgoing": { "result": null },
+          "error": "",
+          "decorators": []
+        },
+        "groups": [],
+        "actor": "Pronghorn",
+        "scheduled": false,
+        "nodeLocation": { "x": 700, "y": 800 }
+      },
+      "b2c1": {
+        "name": "query",
+        "canvasName": "query",
+        "summary": "Extract cert_ref (ACME)",
+        "description": "Extracts cert_ref from the ACME service result",
+        "location": "Application",
+        "locationType": null,
+        "app": "WorkFlowEngine",
+        "type": "operation",
+        "displayName": "WorkFlowEngine",
+        "variables": {
+          "incoming": {
+            "pass_on_null": false,
+            "query": "cert_ref",
+            "obj": "$var.b2b1.result"
+          },
+          "outgoing": { "return_data": "$var.job.cert_ref" },
+          "error": "",
+          "decorators": []
+        },
+        "groups": [],
+        "actor": "Pronghorn",
+        "scheduled": false,
+        "nodeLocation": { "x": 950, "y": 400 }
+      },
+      "b2c2": {
+        "name": "query",
+        "canvasName": "query",
+        "summary": "Extract expires_at (ACME)",
+        "description": "Extracts expires_at from the ACME service result",
+        "location": "Application",
+        "locationType": null,
+        "app": "WorkFlowEngine",
+        "type": "operation",
+        "displayName": "WorkFlowEngine",
+        "variables": {
+          "incoming": {
+            "pass_on_null": false,
+            "query": "expires_at",
+            "obj": "$var.b2b1.result"
+          },
+          "outgoing": { "return_data": "$var.job.expires_at" },
+          "error": "",
+          "decorators": []
+        },
+        "groups": [],
+        "actor": "Pronghorn",
+        "scheduled": false,
+        "nodeLocation": { "x": 1150, "y": 400 }
+      },
+      "b2c3": {
+        "name": "query",
+        "canvasName": "query",
+        "summary": "Extract cert_ref (Vault PKI)",
+        "description": "Extracts cert_ref from the Vault PKI service result",
+        "location": "Application",
+        "locationType": null,
+        "app": "WorkFlowEngine",
+        "type": "operation",
+        "displayName": "WorkFlowEngine",
+        "variables": {
+          "incoming": {
+            "pass_on_null": false,
+            "query": "cert_ref",
+            "obj": "$var.b2b2.result"
+          },
+          "outgoing": { "return_data": "$var.job.cert_ref" },
+          "error": "",
+          "decorators": []
+        },
+        "groups": [],
+        "actor": "Pronghorn",
+        "scheduled": false,
+        "nodeLocation": { "x": 950, "y": 800 }
+      },
+      "b2c4": {
+        "name": "query",
+        "canvasName": "query",
+        "summary": "Extract expires_at (Vault PKI)",
+        "description": "Extracts expires_at from the Vault PKI service result",
+        "location": "Application",
+        "locationType": null,
+        "app": "WorkFlowEngine",
+        "type": "operation",
+        "displayName": "WorkFlowEngine",
+        "variables": {
+          "incoming": {
+            "pass_on_null": false,
+            "query": "expires_at",
+            "obj": "$var.b2b2.result"
+          },
+          "outgoing": { "return_data": "$var.job.expires_at" },
+          "error": "",
+          "decorators": []
+        },
+        "groups": [],
+        "actor": "Pronghorn",
+        "scheduled": false,
+        "nodeLocation": { "x": 1150, "y": 800 }
+      },
+      "b2d1": {
+        "name": "newVariable",
+        "canvasName": "newVariable",
+        "summary": "Set success status",
+        "description": "Records obtain_cert_status as success after either CA path completes",
+        "location": "Application",
+        "locationType": null,
+        "app": "WorkFlowEngine",
+        "type": "operation",
+        "displayName": "WorkFlowEngine",
+        "variables": {
+          "incoming": { "name": "obtain_cert_status", "value": "success" },
+          "outgoing": { "value": "$var.job.obtain_cert_status" },
+          "error": "",
+          "decorators": []
+        },
+        "groups": [],
+        "actor": "Pronghorn",
+        "scheduled": false,
+        "nodeLocation": { "x": 1400, "y": 600 }
+      },
+      "b2e1": {
+        "name": "newVariable",
+        "canvasName": "newVariable",
+        "summary": "Set error status",
+        "description": "Records obtain_cert_status as error on runService failure for either CA path",
+        "location": "Application",
+        "locationType": null,
+        "app": "WorkFlowEngine",
+        "type": "operation",
+        "displayName": "WorkFlowEngine",
+        "variables": {
+          "incoming": { "name": "obtain_cert_status", "value": "error" },
+          "outgoing": { "value": "$var.job.obtain_cert_status" },
+          "error": "",
+          "decorators": []
+        },
+        "groups": [],
+        "actor": "Pronghorn",
+        "scheduled": false,
+        "nodeLocation": { "x": 700, "y": 1000 }
+      },
+      "workflow_end": {
+        "name": "workflow_end",
+        "groups": [],
+        "nodeLocation": { "x": 1650, "y": 600 }
+      }
+    },
+    "transitions": {
+      "workflow_start": {
+        "b2a1": { "type": "standard", "state": "success" }
+      },
+      "b2a1": {
+        "b2b1": { "type": "standard", "state": "success" },
+        "b2b2": { "type": "standard", "state": "failure" }
+      },
+      "b2b1": {
+        "b2c1": { "type": "standard", "state": "success" },
+        "b2e1": { "type": "standard", "state": "error" }
+      },
+      "b2b2": {
+        "b2c3": { "type": "standard", "state": "success" },
+        "b2e1": { "type": "standard", "state": "error" }
+      },
+      "b2c1": {
+        "b2c2": { "type": "standard", "state": "success" }
+      },
+      "b2c2": {
+        "b2d1": { "type": "standard", "state": "success" }
+      },
+      "b2c3": {
+        "b2c4": { "type": "standard", "state": "success" }
+      },
+      "b2c4": {
+        "b2d1": { "type": "standard", "state": "success" }
+      },
+      "b2d1": {
+        "workflow_end": { "type": "standard", "state": "success" }
+      },
+      "b2e1": {
+        "workflow_end": { "type": "standard", "state": "success" }
+      },
+      "workflow_end": {}
+    },
+    "groups": [],
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "csr_pem": { "title": "csr_pem", "type": "string" },
+        "ca_type": { "title": "ca_type", "type": "string" },
+        "domain": { "title": "domain", "type": "string" },
+        "secrets_backend": { "title": "secrets_backend", "type": "string" },
+        "backend_config": { "title": "backend_config", "type": "object" },
+        "cert_path_prefix": { "title": "cert_path_prefix", "type": "string" },
+        "acme_account_key_ref": { "title": "acme_account_key_ref", "type": "string" },
+        "acme_directory_url": { "title": "acme_directory_url", "type": "string" },
+        "vault_url": { "title": "vault_url", "type": "string" },
+        "vault_token": { "title": "vault_token", "type": "string" },
+        "vault_pki_mount": { "title": "vault_pki_mount", "type": "string" },
+        "vault_pki_role": { "title": "vault_pki_role", "type": "string" },
+        "sans": {
+          "title": "sans",
+          "type": "array",
+          "items": { "type": "string" }
+        }
+      },
+      "required": ["csr_pem", "ca_type", "domain", "secrets_backend", "backend_config", "cert_path_prefix"]
+    },
+    "outputSchema": {
+      "type": "object",
+      "properties": {
+        "cert_ref": { "title": "cert_ref", "type": "string" },
+        "expires_at": { "title": "expires_at", "type": "string" },
+        "obtain_cert_status": { "title": "obtain_cert_status", "type": "string" }
+      }
+    }
+  }
+}

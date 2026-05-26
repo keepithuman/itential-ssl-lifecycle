@@ -1,0 +1,447 @@
+{
+  "automation": {
+    "name": "WF-03 Deploy Certificate",
+    "description": "Deploys certificate to each endpoint (NGINX or F5). Runs TLS verification after each deploy. Triggers rollback if verification fails. Processes endpoints sequentially; one child job call per endpoint type.",
+    "type": "automation",
+    "canvasVersion": 3,
+    "encodingVersion": 1,
+    "font_size": 12,
+    "_id": "58e41bfd-1af9-4158-99ba-59f0d413f0a2",
+    "tasks": {
+      "workflow_start": {
+        "name": "workflow_start",
+        "groups": [],
+        "nodeLocation": { "x": 200, "y": 600 }
+      },
+      "c3a1": {
+        "name": "evaluation",
+        "canvasName": "c3a1",
+        "summary": "Check endpoint type is nginx",
+        "description": "Branches on endpoint_type: success path if nginx, failure path if f5",
+        "location": "Application",
+        "locationType": null,
+        "app": "WorkFlowEngine",
+        "type": "operation",
+        "displayName": "WorkFlowEngine",
+        "variables": {
+          "incoming": {
+            "expression": {
+              "operand_1": {
+                "task": "job",
+                "variable": "endpoint_type"
+              },
+              "operator": "==",
+              "operand_2": {
+                "task": "static",
+                "variable": "nginx"
+              }
+            }
+          },
+          "outgoing": {
+            "result": null
+          },
+          "error": "",
+          "decorators": []
+        },
+        "groups": [],
+        "actor": "Pronghorn",
+        "scheduled": false,
+        "nodeLocation": { "x": 450, "y": 600 }
+      },
+      "c3b1": {
+        "name": "runService",
+        "canvasName": "c3b1",
+        "summary": "Deploy certificate to NGINX",
+        "description": "Calls IAG ssl_deploy_nginx service with SSH and cert parameters",
+        "location": "Application",
+        "locationType": null,
+        "app": "GatewayManager",
+        "type": "automatic",
+        "displayName": "GatewayManager",
+        "variables": {
+          "incoming": {
+            "serviceName": "ssl_deploy_nginx",
+            "clusterId": "",
+            "params": {
+              "host": { "task": "job", "value": "host" },
+              "port": { "task": "job", "value": "port" },
+              "ssh_user": { "task": "job", "value": "ssh_user" },
+              "ssh_key_ref": { "task": "job", "value": "ssh_key_ref" },
+              "cert_ref": { "task": "job", "value": "cert_ref" },
+              "key_ref": { "task": "job", "value": "key_ref" },
+              "cert_path": { "task": "job", "value": "cert_path" },
+              "key_path": { "task": "job", "value": "key_path" },
+              "chain_path": { "task": "job", "value": "chain_path" },
+              "nginx_reload_cmd": { "task": "job", "value": "nginx_reload_cmd" },
+              "secrets_backend": { "task": "job", "value": "secrets_backend" },
+              "backend_config": { "task": "job", "value": "backend_config" }
+            },
+            "inventory": ""
+          },
+          "outgoing": {
+            "result": null
+          },
+          "error": "",
+          "decorators": []
+        },
+        "groups": [],
+        "actor": "Pronghorn",
+        "scheduled": false,
+        "nodeLocation": { "x": 700, "y": 400 }
+      },
+      "c3b2": {
+        "name": "runService",
+        "canvasName": "c3b2",
+        "summary": "Deploy certificate to F5",
+        "description": "Calls IAG ssl_deploy_f5 service with F5 management and cert parameters",
+        "location": "Application",
+        "locationType": null,
+        "app": "GatewayManager",
+        "type": "automatic",
+        "displayName": "GatewayManager",
+        "variables": {
+          "incoming": {
+            "serviceName": "ssl_deploy_f5",
+            "clusterId": "",
+            "params": {
+              "f5_host": { "task": "job", "value": "f5_host" },
+              "f5_user": { "task": "job", "value": "f5_user" },
+              "f5_pass_ref": { "task": "job", "value": "f5_pass_ref" },
+              "cert_ref": { "task": "job", "value": "cert_ref" },
+              "key_ref": { "task": "job", "value": "key_ref" },
+              "cert_name": { "task": "job", "value": "cert_name" },
+              "ssl_profile_name": { "task": "job", "value": "ssl_profile_name" },
+              "partition": { "task": "job", "value": "partition" },
+              "secrets_backend": { "task": "job", "value": "secrets_backend" },
+              "backend_config": { "task": "job", "value": "backend_config" }
+            },
+            "inventory": ""
+          },
+          "outgoing": {
+            "result": null
+          },
+          "error": "",
+          "decorators": []
+        },
+        "groups": [],
+        "actor": "Pronghorn",
+        "scheduled": false,
+        "nodeLocation": { "x": 700, "y": 800 }
+      },
+      "c3c1": {
+        "name": "runService",
+        "canvasName": "c3c1",
+        "summary": "Verify TLS after deploy",
+        "description": "Calls IAG ssl_verify_tls to confirm certificate is live and correct",
+        "location": "Application",
+        "locationType": null,
+        "app": "GatewayManager",
+        "type": "automatic",
+        "displayName": "GatewayManager",
+        "variables": {
+          "incoming": {
+            "serviceName": "ssl_verify_tls",
+            "clusterId": "",
+            "params": {
+              "host": { "task": "job", "value": "host" },
+              "port": { "task": "job", "value": "port" },
+              "expected_domain": { "task": "job", "value": "domain" },
+              "expected_sans": { "task": "job", "value": "sans" },
+              "expected_expires_at": { "task": "job", "value": "expires_at" }
+            },
+            "inventory": ""
+          },
+          "outgoing": {
+            "result": null
+          },
+          "error": "",
+          "decorators": []
+        },
+        "groups": [],
+        "actor": "Pronghorn",
+        "scheduled": false,
+        "nodeLocation": { "x": 950, "y": 600 }
+      },
+      "c3d1": {
+        "name": "query",
+        "canvasName": "c3d1",
+        "summary": "Extract verified field from TLS result",
+        "description": "Reads the verified boolean from ssl_verify_tls response and stores as tls_verified job variable",
+        "location": "Application",
+        "locationType": null,
+        "app": "WorkFlowEngine",
+        "type": "operation",
+        "displayName": "WorkFlowEngine",
+        "variables": {
+          "incoming": {
+            "pass_on_null": false,
+            "query": "verified",
+            "obj": "$var.c3c1.result"
+          },
+          "outgoing": {
+            "return_data": "$var.job.tls_verified"
+          },
+          "error": "",
+          "decorators": []
+        },
+        "groups": [],
+        "actor": "Pronghorn",
+        "scheduled": false,
+        "nodeLocation": { "x": 1200, "y": 600 }
+      },
+      "c3d2": {
+        "name": "evaluation",
+        "canvasName": "c3d2",
+        "summary": "Check tls_verified is true",
+        "description": "Branches on tls_verified: success if true (cert live), failure triggers rollback",
+        "location": "Application",
+        "locationType": null,
+        "app": "WorkFlowEngine",
+        "type": "operation",
+        "displayName": "WorkFlowEngine",
+        "variables": {
+          "incoming": {
+            "expression": {
+              "operand_1": {
+                "task": "job",
+                "variable": "tls_verified"
+              },
+              "operator": "==",
+              "operand_2": {
+                "task": "static",
+                "variable": true
+              }
+            }
+          },
+          "outgoing": {
+            "result": null
+          },
+          "error": "",
+          "decorators": []
+        },
+        "groups": [],
+        "actor": "Pronghorn",
+        "scheduled": false,
+        "nodeLocation": { "x": 1450, "y": 600 }
+      },
+      "c3d3": {
+        "name": "newVariable",
+        "canvasName": "c3d3",
+        "summary": "Set deploy_status to success",
+        "description": "Records successful deploy and TLS verification",
+        "location": "Application",
+        "locationType": null,
+        "app": "WorkFlowEngine",
+        "type": "operation",
+        "displayName": "WorkFlowEngine",
+        "variables": {
+          "incoming": {
+            "name": "deploy_status",
+            "value": "success"
+          },
+          "outgoing": {
+            "value": null
+          },
+          "error": "",
+          "decorators": []
+        },
+        "groups": [],
+        "actor": "Pronghorn",
+        "scheduled": false,
+        "nodeLocation": { "x": 1700, "y": 400 }
+      },
+      "c3d4": {
+        "name": "runService",
+        "canvasName": "c3d4",
+        "summary": "Rollback certificate deployment",
+        "description": "Calls IAG ssl_rollback to restore prior certificate state when TLS verification fails",
+        "location": "Application",
+        "locationType": null,
+        "app": "GatewayManager",
+        "type": "automatic",
+        "displayName": "GatewayManager",
+        "variables": {
+          "incoming": {
+            "serviceName": "ssl_rollback",
+            "clusterId": "",
+            "params": {
+              "endpoint_type": { "task": "job", "value": "endpoint_type" },
+              "endpoint_config": { "task": "job", "value": "endpoint_config" },
+              "cert_path_prefix": { "task": "job", "value": "cert_path_prefix" },
+              "domain": { "task": "job", "value": "domain" },
+              "secrets_backend": { "task": "job", "value": "secrets_backend" },
+              "backend_config": { "task": "job", "value": "backend_config" }
+            },
+            "inventory": ""
+          },
+          "outgoing": {
+            "result": null
+          },
+          "error": "",
+          "decorators": []
+        },
+        "groups": [],
+        "actor": "Pronghorn",
+        "scheduled": false,
+        "nodeLocation": { "x": 1700, "y": 600 }
+      },
+      "c3d5": {
+        "name": "newVariable",
+        "canvasName": "c3d5",
+        "summary": "Set deploy_status to rolled_back",
+        "description": "Records that rollback was executed after TLS verification failure",
+        "location": "Application",
+        "locationType": null,
+        "app": "WorkFlowEngine",
+        "type": "operation",
+        "displayName": "WorkFlowEngine",
+        "variables": {
+          "incoming": {
+            "name": "deploy_status",
+            "value": "rolled_back"
+          },
+          "outgoing": {
+            "value": null
+          },
+          "error": "",
+          "decorators": []
+        },
+        "groups": [],
+        "actor": "Pronghorn",
+        "scheduled": false,
+        "nodeLocation": { "x": 1950, "y": 600 }
+      },
+      "c3e1": {
+        "name": "newVariable",
+        "canvasName": "c3e1",
+        "summary": "Set deploy_status to error",
+        "description": "Records failure when any deploy or rollback service call errors out",
+        "location": "Application",
+        "locationType": null,
+        "app": "WorkFlowEngine",
+        "type": "operation",
+        "displayName": "WorkFlowEngine",
+        "variables": {
+          "incoming": {
+            "name": "deploy_status",
+            "value": "error"
+          },
+          "outgoing": {
+            "value": null
+          },
+          "error": "",
+          "decorators": []
+        },
+        "groups": [],
+        "actor": "Pronghorn",
+        "scheduled": false,
+        "nodeLocation": { "x": 700, "y": 1050 }
+      },
+      "workflow_end": {
+        "name": "workflow_end",
+        "groups": [],
+        "nodeLocation": { "x": 2200, "y": 600 }
+      }
+    },
+    "transitions": {
+      "workflow_start": {
+        "c3a1": { "type": "standard", "state": "success" }
+      },
+      "c3a1": {
+        "c3b1": { "type": "standard", "state": "success" },
+        "c3b2": { "type": "standard", "state": "failure" }
+      },
+      "c3b1": {
+        "c3c1": { "type": "standard", "state": "success" },
+        "c3e1": { "type": "standard", "state": "error" }
+      },
+      "c3b2": {
+        "c3c1": { "type": "standard", "state": "success" },
+        "c3e1": { "type": "standard", "state": "error" }
+      },
+      "c3c1": {
+        "c3d1": { "type": "standard", "state": "success" },
+        "c3e1": { "type": "standard", "state": "error" }
+      },
+      "c3d1": {
+        "c3d2": { "type": "standard", "state": "success" }
+      },
+      "c3d2": {
+        "c3d3": { "type": "standard", "state": "success" },
+        "c3d4": { "type": "standard", "state": "failure" }
+      },
+      "c3d3": {
+        "workflow_end": { "type": "standard", "state": "success" }
+      },
+      "c3d4": {
+        "c3d5": { "type": "standard", "state": "success" },
+        "c3e1": { "type": "standard", "state": "error" }
+      },
+      "c3d5": {
+        "workflow_end": { "type": "standard", "state": "success" }
+      },
+      "c3e1": {
+        "workflow_end": { "type": "standard", "state": "success" }
+      },
+      "workflow_end": {}
+    },
+    "groups": [],
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "cert_ref": { "title": "cert_ref", "type": "string" },
+        "key_ref": { "title": "key_ref", "type": "string" },
+        "endpoints": {
+          "title": "endpoints",
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "type": { "type": "string" },
+              "host": { "type": "string" },
+              "config": { "type": "object" }
+            }
+          }
+        },
+        "secrets_backend": { "title": "secrets_backend", "type": "string" },
+        "backend_config": { "title": "backend_config", "type": "object" },
+        "domain": { "title": "domain", "type": "string" },
+        "cert_path_prefix": { "title": "cert_path_prefix", "type": "string" },
+        "endpoint_type": { "title": "endpoint_type", "type": "string" },
+        "host": { "title": "host", "type": "string" },
+        "port": { "title": "port", "type": "number" },
+        "sans": { "title": "sans", "type": "array", "items": { "type": "string" } },
+        "expires_at": { "title": "expires_at", "type": "string" },
+        "ssh_user": { "title": "ssh_user", "type": "string" },
+        "ssh_key_ref": { "title": "ssh_key_ref", "type": "string" },
+        "cert_path": { "title": "cert_path", "type": "string" },
+        "key_path": { "title": "key_path", "type": "string" },
+        "chain_path": { "title": "chain_path", "type": "string" },
+        "nginx_reload_cmd": { "title": "nginx_reload_cmd", "type": "string" },
+        "f5_host": { "title": "f5_host", "type": "string" },
+        "f5_user": { "title": "f5_user", "type": "string" },
+        "f5_pass_ref": { "title": "f5_pass_ref", "type": "string" },
+        "cert_name": { "title": "cert_name", "type": "string" },
+        "ssl_profile_name": { "title": "ssl_profile_name", "type": "string" },
+        "partition": { "title": "partition", "type": "string" },
+        "endpoint_config": { "title": "endpoint_config", "type": "object" }
+      },
+      "required": [
+        "cert_ref",
+        "key_ref",
+        "endpoints",
+        "secrets_backend",
+        "backend_config",
+        "domain",
+        "cert_path_prefix"
+      ]
+    },
+    "outputSchema": {
+      "type": "object",
+      "properties": {
+        "deploy_status": { "title": "deploy_status", "type": "string" },
+        "tls_verified": { "title": "tls_verified", "type": "boolean" }
+      }
+    }
+  }
+}

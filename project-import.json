@@ -1,0 +1,322 @@
+{
+  "project": {
+    "_id": "c7f6ad7d1169759472ae0424",
+    "iid": 1,
+    "name": "SSL_Certificate_Lifecycle",
+    "description": "Automated SSL/TLS certificate lifecycle management: request, obtain, deploy, verify, monitor, and auto-renew certificates across NGINX and F5 endpoints with multi-vendor secrets support (Vault, CyberArk, AWS SM).",
+    "thumbnail": "",
+    "backgroundColor": "#FFFFFF",
+    "components": [
+      {
+        "iid": 1,
+        "type": "workflow",
+        "reference": "a9e199d2-3f46-4d12-a1b8-3e225279bdbc",
+        "folder": "/",
+        "document": {
+          "name": "WF-01 Generate CSR",
+          "type": "automation",
+          "canvasVersion": 3,
+          "font_size": 12,
+          "created": "2026-05-26T00:00:00.000Z",
+          "created_by": {
+            "provenance": "CloudAAA",
+            "username": "admin@itential",
+            "firstname": "Admin",
+            "inactive": false,
+            "sso": false
+          },
+          "last_updated": "2026-05-26T00:00:00.000Z",
+          "last_updated_by": {
+            "provenance": "CloudAAA",
+            "username": "admin@itential",
+            "firstname": "Admin",
+            "inactive": false,
+            "sso": false
+          },
+          "createdVersion": "2024.1",
+          "lastUpdatedVersion": "2024.1",
+          "migrationVersion": 1,
+          "tags": [],
+          "groups": [],
+          "uuid": "a9e199d2-3f46-4d12-a1b8-3e225279bdbc",
+          "scenarios": [],
+          "tasks": {
+            "workflow_start": {
+              "name": "workflow_start",
+              "groups": [],
+              "nodeLocation": {"x": 200, "y": 600}
+            },
+            "workflow_end": {
+              "name": "workflow_end",
+              "groups": [],
+              "nodeLocation": {"x": 600, "y": 600}
+            }
+          },
+          "transitions": {
+            "workflow_start": {
+              "workflow_end": {"type": "standard", "state": "success"}
+            },
+            "workflow_end": {}
+          },
+          "inputSchema": {"type": "object", "properties": {}, "required": []},
+          "outputSchema": {"type": "object", "properties": {}}
+        }
+      },
+      {
+        "iid": 2,
+        "type": "workflow",
+        "reference": "1c80fed4-30fd-481c-868b-5c54295b6285",
+        "folder": "/",
+        "document": {
+          "name": "WF-02 Obtain Certificate",
+          "type": "automation",
+          "canvasVersion": 3,
+          "font_size": 12,
+          "created": "2026-05-26T00:00:00.000Z",
+          "created_by": {
+            "provenance": "CloudAAA",
+            "username": "admin@itential",
+            "firstname": "Admin",
+            "inactive": false,
+            "sso": false
+          },
+          "last_updated": "2026-05-26T00:00:00.000Z",
+          "last_updated_by": {
+            "provenance": "CloudAAA",
+            "username": "admin@itential",
+            "firstname": "Admin",
+            "inactive": false,
+            "sso": false
+          },
+          "createdVersion": "2024.1",
+          "lastUpdatedVersion": "2024.1",
+          "migrationVersion": 1,
+          "tags": [],
+          "groups": [],
+          "uuid": "1c80fed4-30fd-481c-868b-5c54295b6285",
+          "scenarios": [],
+          "tasks": {
+            "workflow_start": {
+              "name": "workflow_start",
+              "groups": [],
+              "nodeLocation": {"x": 200, "y": 600}
+            },
+            "workflow_end": {
+              "name": "workflow_end",
+              "groups": [],
+              "nodeLocation": {"x": 600, "y": 600}
+            }
+          },
+          "transitions": {
+            "workflow_start": {
+              "workflow_end": {"type": "standard", "state": "success"}
+            },
+            "workflow_end": {}
+          },
+          "inputSchema": {"type": "object", "properties": {}, "required": []},
+          "outputSchema": {"type": "object", "properties": {}}
+        }
+      },
+      {
+        "iid": 3,
+        "type": "workflow",
+        "reference": "58e41bfd-1af9-4158-99ba-59f0d413f0a2",
+        "folder": "/",
+        "document": {
+          "name": "WF-03 Deploy Certificate",
+          "type": "automation",
+          "canvasVersion": 3,
+          "font_size": 12,
+          "created": "2026-05-26T00:00:00.000Z",
+          "created_by": {
+            "provenance": "CloudAAA",
+            "username": "admin@itential",
+            "firstname": "Admin",
+            "inactive": false,
+            "sso": false
+          },
+          "last_updated": "2026-05-26T00:00:00.000Z",
+          "last_updated_by": {
+            "provenance": "CloudAAA",
+            "username": "admin@itential",
+            "firstname": "Admin",
+            "inactive": false,
+            "sso": false
+          },
+          "createdVersion": "2024.1",
+          "lastUpdatedVersion": "2024.1",
+          "migrationVersion": 1,
+          "tags": [],
+          "groups": [],
+          "uuid": "58e41bfd-1af9-4158-99ba-59f0d413f0a2",
+          "scenarios": [],
+          "tasks": {
+            "workflow_start": {
+              "name": "workflow_start",
+              "groups": [],
+              "nodeLocation": {"x": 200, "y": 600}
+            },
+            "workflow_end": {
+              "name": "workflow_end",
+              "groups": [],
+              "nodeLocation": {"x": 600, "y": 600}
+            }
+          },
+          "transitions": {
+            "workflow_start": {
+              "workflow_end": {"type": "standard", "state": "success"}
+            },
+            "workflow_end": {}
+          },
+          "inputSchema": {"type": "object", "properties": {}, "required": []},
+          "outputSchema": {"type": "object", "properties": {}}
+        }
+      },
+      {
+        "iid": 4,
+        "type": "workflow",
+        "reference": "d6f69fcc-88c1-4207-87ac-b54eb08d8e97",
+        "folder": "/",
+        "document": {
+          "name": "ssl_orchestrator",
+          "type": "automation",
+          "canvasVersion": 3,
+          "font_size": 12,
+          "created": "2026-05-26T00:00:00.000Z",
+          "created_by": {
+            "provenance": "CloudAAA",
+            "username": "admin@itential",
+            "firstname": "Admin",
+            "inactive": false,
+            "sso": false
+          },
+          "last_updated": "2026-05-26T00:00:00.000Z",
+          "last_updated_by": {
+            "provenance": "CloudAAA",
+            "username": "admin@itential",
+            "firstname": "Admin",
+            "inactive": false,
+            "sso": false
+          },
+          "createdVersion": "2024.1",
+          "lastUpdatedVersion": "2024.1",
+          "migrationVersion": 1,
+          "tags": [],
+          "groups": [],
+          "uuid": "d6f69fcc-88c1-4207-87ac-b54eb08d8e97",
+          "scenarios": [],
+          "tasks": {
+            "workflow_start": {
+              "name": "workflow_start",
+              "groups": [],
+              "nodeLocation": {"x": 200, "y": 600}
+            },
+            "workflow_end": {
+              "name": "workflow_end",
+              "groups": [],
+              "nodeLocation": {"x": 600, "y": 600}
+            }
+          },
+          "transitions": {
+            "workflow_start": {
+              "workflow_end": {"type": "standard", "state": "success"}
+            },
+            "workflow_end": {}
+          },
+          "inputSchema": {"type": "object", "properties": {}, "required": []},
+          "outputSchema": {"type": "object", "properties": {}}
+        }
+      },
+      {
+        "iid": 5,
+        "type": "workflow",
+        "reference": "6ea4a61c-99a8-4eac-8054-79842c65fc27",
+        "folder": "/",
+        "document": {
+          "name": "WF-05 SSL Expiry Sweep",
+          "type": "automation",
+          "canvasVersion": 3,
+          "font_size": 12,
+          "created": "2026-05-26T00:00:00.000Z",
+          "created_by": {
+            "provenance": "CloudAAA",
+            "username": "admin@itential",
+            "firstname": "Admin",
+            "inactive": false,
+            "sso": false
+          },
+          "last_updated": "2026-05-26T00:00:00.000Z",
+          "last_updated_by": {
+            "provenance": "CloudAAA",
+            "username": "admin@itential",
+            "firstname": "Admin",
+            "inactive": false,
+            "sso": false
+          },
+          "createdVersion": "2024.1",
+          "lastUpdatedVersion": "2024.1",
+          "migrationVersion": 1,
+          "tags": [],
+          "groups": [],
+          "uuid": "6ea4a61c-99a8-4eac-8054-79842c65fc27",
+          "scenarios": [],
+          "tasks": {
+            "workflow_start": {
+              "name": "workflow_start",
+              "groups": [],
+              "nodeLocation": {"x": 200, "y": 600}
+            },
+            "workflow_end": {
+              "name": "workflow_end",
+              "groups": [],
+              "nodeLocation": {"x": 600, "y": 600}
+            }
+          },
+          "transitions": {
+            "workflow_start": {
+              "workflow_end": {"type": "standard", "state": "success"}
+            },
+            "workflow_end": {}
+          },
+          "inputSchema": {"type": "object", "properties": {}, "required": []},
+          "outputSchema": {"type": "object", "properties": {}}
+        }
+      },
+      {
+        "iid": 6,
+        "type": "jsonForm",
+        "reference": "@c7f6ad7d1169759472ae0424: SSL Certificate Request Form",
+        "folder": "/",
+        "document": {
+          "name": "SSL Certificate Request Form",
+          "description": "Entry point for new SSL/TLS certificate requests. Captures domain, SANs, key type, CA selection, and secrets backend configuration.",
+          "struct": {
+            "type": "array",
+            "items": []
+          },
+          "schema": {
+            "type": "object",
+            "properties": {}
+          },
+          "uiSchema": {},
+          "bindingSchema": {},
+          "validationSchema": {},
+          "tags": [],
+          "version": "2020.1"
+        }
+      }
+    ],
+    "created": "2026-05-26T00:00:00.000Z",
+    "createdBy": {
+      "_id": "000000000000000000000000",
+      "provenance": "CloudAAA",
+      "username": "admin@itential"
+    },
+    "lastUpdated": "2026-05-26T00:00:00.000Z",
+    "lastUpdatedBy": {
+      "_id": "000000000000000000000000",
+      "provenance": "CloudAAA",
+      "username": "admin@itential"
+    }
+  }
+}

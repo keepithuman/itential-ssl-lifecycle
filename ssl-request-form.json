@@ -1,0 +1,181 @@
+{
+  "name": "@c7f6ad7d1169759472ae0424: SSL Certificate Request Form",
+  "description": "Entry point for new SSL/TLS certificate requests. Captures domain, SANs, key type, CA selection, and secrets backend configuration.",
+  "struct": [
+    {
+      "type": "text",
+      "title": "Primary Domain",
+      "description": "Primary domain name for the certificate (e.g. api.example.com)",
+      "customKey": "domain",
+      "nodeId": "f1a1b2c3-0001-0001-0001-000000000001",
+      "required": true
+    },
+    {
+      "type": "text",
+      "title": "Subject Alternative Names",
+      "description": "Comma-separated additional domains (e.g. api-v2.example.com,www.example.com)",
+      "customKey": "sans_input",
+      "nodeId": "f1a1b2c3-0001-0001-0001-000000000002",
+      "required": false
+    },
+    {
+      "type": "dropdown",
+      "title": "Key Type",
+      "customKey": "key_type",
+      "nodeId": "f1a1b2c3-0001-0001-0001-000000000003",
+      "required": true,
+      "default": "rsa2048",
+      "enum": [
+        {"id": "rsa2048", "label": "RSA 2048-bit", "value": "rsa2048"},
+        {"id": "ecdsa_p256", "label": "ECDSA P-256", "value": "ecdsa_p256"}
+      ],
+      "enumNames": [
+        {"id": "rsa2048", "label": "RSA 2048-bit", "value": "rsa2048"},
+        {"id": "ecdsa_p256", "label": "ECDSA P-256", "value": "ecdsa_p256"}
+      ]
+    },
+    {
+      "type": "dropdown",
+      "title": "Certificate Authority",
+      "customKey": "ca_type",
+      "nodeId": "f1a1b2c3-0001-0001-0001-000000000004",
+      "required": true,
+      "enum": [
+        {"id": "acme", "label": "Let's Encrypt ACME", "value": "acme"},
+        {"id": "vault_pki", "label": "HashiCorp Vault PKI", "value": "vault_pki"}
+      ],
+      "enumNames": [
+        {"id": "acme", "label": "Let's Encrypt ACME", "value": "acme"},
+        {"id": "vault_pki", "label": "HashiCorp Vault PKI", "value": "vault_pki"}
+      ]
+    },
+    {
+      "type": "dropdown",
+      "title": "Secrets Backend",
+      "customKey": "secrets_backend",
+      "nodeId": "f1a1b2c3-0001-0001-0001-000000000005",
+      "required": true,
+      "enum": [
+        {"id": "vault", "label": "HashiCorp Vault", "value": "vault"},
+        {"id": "cyberark", "label": "CyberArk", "value": "cyberark"},
+        {"id": "aws", "label": "AWS Secrets Manager", "value": "aws"}
+      ],
+      "enumNames": [
+        {"id": "vault", "label": "HashiCorp Vault", "value": "vault"},
+        {"id": "cyberark", "label": "CyberArk", "value": "cyberark"},
+        {"id": "aws", "label": "AWS Secrets Manager", "value": "aws"}
+      ]
+    },
+    {
+      "type": "text",
+      "title": "Certificate Path Prefix",
+      "description": "Path prefix in secrets backend for storing certificates",
+      "customKey": "cert_path_prefix",
+      "nodeId": "f1a1b2c3-0001-0001-0001-000000000006",
+      "required": true,
+      "default": "ssl/certs"
+    },
+    {
+      "type": "text",
+      "title": "Key Path Prefix",
+      "description": "Path prefix in secrets backend for storing private keys",
+      "customKey": "secret_path_prefix",
+      "nodeId": "f1a1b2c3-0001-0001-0001-000000000007",
+      "required": true,
+      "default": "ssl/keys"
+    },
+    {
+      "type": "boolean",
+      "title": "Auto-Renewal",
+      "description": "Check if this is an automatic renewal (bypasses approval gate)",
+      "customKey": "is_renewal",
+      "nodeId": "f1a1b2c3-0001-0001-0001-000000000008",
+      "required": false,
+      "default": false
+    }
+  ],
+  "schema": {
+    "type": "object",
+    "properties": {
+      "domain": {
+        "type": "string",
+        "title": "Primary Domain",
+        "description": "Primary domain name for the certificate (e.g. api.example.com)"
+      },
+      "sans_input": {
+        "type": "string",
+        "title": "Subject Alternative Names",
+        "description": "Comma-separated additional domains (e.g. api-v2.example.com,www.example.com)"
+      },
+      "key_type": {
+        "type": "string",
+        "title": "Key Type",
+        "default": "rsa2048",
+        "enum": ["rsa2048", "ecdsa_p256"],
+        "enumNames": ["RSA 2048-bit", "ECDSA P-256"]
+      },
+      "ca_type": {
+        "type": "string",
+        "title": "Certificate Authority",
+        "enum": ["acme", "vault_pki"],
+        "enumNames": ["Let's Encrypt ACME", "HashiCorp Vault PKI"]
+      },
+      "secrets_backend": {
+        "type": "string",
+        "title": "Secrets Backend",
+        "enum": ["vault", "cyberark", "aws"],
+        "enumNames": ["HashiCorp Vault", "CyberArk", "AWS Secrets Manager"]
+      },
+      "cert_path_prefix": {
+        "type": "string",
+        "title": "Certificate Path Prefix",
+        "description": "Path prefix in secrets backend for storing certificates",
+        "default": "ssl/certs"
+      },
+      "secret_path_prefix": {
+        "type": "string",
+        "title": "Key Path Prefix",
+        "description": "Path prefix in secrets backend for storing private keys",
+        "default": "ssl/keys"
+      },
+      "is_renewal": {
+        "type": "boolean",
+        "title": "Auto-Renewal",
+        "description": "Check if this is an automatic renewal (bypasses approval gate)",
+        "default": false
+      }
+    },
+    "required": ["domain", "key_type", "ca_type", "secrets_backend", "cert_path_prefix", "secret_path_prefix"]
+  },
+  "uiSchema": {
+    "domain": {
+      "ui:autofocus": true,
+      "ui:placeholder": "api.example.com"
+    },
+    "sans_input": {
+      "ui:placeholder": "api-v2.example.com,www.example.com"
+    },
+    "key_type": {
+      "ui:widget": "select"
+    },
+    "ca_type": {
+      "ui:widget": "select"
+    },
+    "secrets_backend": {
+      "ui:widget": "select"
+    },
+    "cert_path_prefix": {
+      "ui:placeholder": "ssl/certs"
+    },
+    "secret_path_prefix": {
+      "ui:placeholder": "ssl/keys"
+    },
+    "is_renewal": {
+      "ui:widget": "checkbox"
+    }
+  },
+  "bindingSchema": {},
+  "validationSchema": {},
+  "tags": ["ssl", "certificate", "lifecycle", "pki"],
+  "version": "2020.1"
+}

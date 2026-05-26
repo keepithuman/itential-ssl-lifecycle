@@ -1,0 +1,195 @@
+{
+  "automation": {
+    "_id": "a9e199d2-3f46-4d12-a1b8-3e225279bdbc",
+    "name": "WF-01 Generate CSR",
+    "description": "Calls ssl_generate_csr IAG service to generate a private key and CSR. Stores key in secrets backend. Returns csr_pem and key_ref.",
+    "type": "automation",
+    "canvasVersion": 3,
+    "encodingVersion": 1,
+    "font_size": 12,
+    "tasks": {
+      "workflow_start": {
+        "name": "workflow_start",
+        "groups": [],
+        "nodeLocation": { "x": 200, "y": 600 }
+      },
+      "a1b1": {
+        "name": "runService",
+        "canvasName": "runService",
+        "summary": "Generate CSR via IAG",
+        "description": "Calls ssl_generate_csr IAG service to generate a private key and CSR, storing the key in the secrets backend",
+        "location": "Application",
+        "locationType": null,
+        "app": "GatewayManager",
+        "type": "automatic",
+        "displayName": "GatewayManager",
+        "variables": {
+          "incoming": {
+            "serviceName": "ssl_generate_csr",
+            "clusterId": "",
+            "params": {
+              "domain": { "task": "job", "value": "domain" },
+              "sans": { "task": "job", "value": "sans" },
+              "key_type": { "task": "job", "value": "key_type" },
+              "secrets_backend": { "task": "job", "value": "secrets_backend" },
+              "backend_config": { "task": "job", "value": "backend_config" },
+              "secret_path_prefix": { "task": "job", "value": "secret_path_prefix" }
+            },
+            "inventory": ""
+          },
+          "outgoing": { "result": null },
+          "error": "",
+          "decorators": []
+        },
+        "groups": [],
+        "actor": "Pronghorn",
+        "scheduled": false,
+        "nodeLocation": { "x": 450, "y": 600 }
+      },
+      "a1b2": {
+        "name": "query",
+        "canvasName": "query",
+        "summary": "Extract csr_pem",
+        "description": "Extracts the csr_pem field from the IAG service result",
+        "location": "Application",
+        "locationType": null,
+        "app": "WorkFlowEngine",
+        "type": "operation",
+        "displayName": "WorkFlowEngine",
+        "variables": {
+          "incoming": {
+            "pass_on_null": false,
+            "query": "csr_pem",
+            "obj": "$var.a1b1.result"
+          },
+          "outgoing": { "return_data": "$var.job.csr_pem" },
+          "error": "",
+          "decorators": []
+        },
+        "groups": [],
+        "actor": "Pronghorn",
+        "scheduled": false,
+        "nodeLocation": { "x": 700, "y": 600 }
+      },
+      "a1b3": {
+        "name": "query",
+        "canvasName": "query",
+        "summary": "Extract key_ref",
+        "description": "Extracts the key_ref field from the IAG service result",
+        "location": "Application",
+        "locationType": null,
+        "app": "WorkFlowEngine",
+        "type": "operation",
+        "displayName": "WorkFlowEngine",
+        "variables": {
+          "incoming": {
+            "pass_on_null": false,
+            "query": "key_ref",
+            "obj": "$var.a1b1.result"
+          },
+          "outgoing": { "return_data": "$var.job.key_ref" },
+          "error": "",
+          "decorators": []
+        },
+        "groups": [],
+        "actor": "Pronghorn",
+        "scheduled": false,
+        "nodeLocation": { "x": 950, "y": 600 }
+      },
+      "a1b4": {
+        "name": "newVariable",
+        "canvasName": "newVariable",
+        "summary": "Set success status",
+        "description": "Records generate_csr_status as success",
+        "location": "Application",
+        "locationType": null,
+        "app": "WorkFlowEngine",
+        "type": "operation",
+        "displayName": "WorkFlowEngine",
+        "variables": {
+          "incoming": { "name": "generate_csr_status", "value": "success" },
+          "outgoing": { "value": "$var.job.generate_csr_status" },
+          "error": "",
+          "decorators": []
+        },
+        "groups": [],
+        "actor": "Pronghorn",
+        "scheduled": false,
+        "nodeLocation": { "x": 1200, "y": 600 }
+      },
+      "a1e1": {
+        "name": "newVariable",
+        "canvasName": "newVariable",
+        "summary": "Set error status",
+        "description": "Records generate_csr_status as error on runService failure",
+        "location": "Application",
+        "locationType": null,
+        "app": "WorkFlowEngine",
+        "type": "operation",
+        "displayName": "WorkFlowEngine",
+        "variables": {
+          "incoming": { "name": "generate_csr_status", "value": "error" },
+          "outgoing": { "value": "$var.job.generate_csr_status" },
+          "error": "",
+          "decorators": []
+        },
+        "groups": [],
+        "actor": "Pronghorn",
+        "scheduled": false,
+        "nodeLocation": { "x": 450, "y": 800 }
+      },
+      "workflow_end": {
+        "name": "workflow_end",
+        "groups": [],
+        "nodeLocation": { "x": 1450, "y": 600 }
+      }
+    },
+    "transitions": {
+      "workflow_start": {
+        "a1b1": { "type": "standard", "state": "success" }
+      },
+      "a1b1": {
+        "a1b2": { "type": "standard", "state": "success" },
+        "a1e1": { "type": "standard", "state": "error" }
+      },
+      "a1b2": {
+        "a1b3": { "type": "standard", "state": "success" }
+      },
+      "a1b3": {
+        "a1b4": { "type": "standard", "state": "success" }
+      },
+      "a1b4": {
+        "workflow_end": { "type": "standard", "state": "success" }
+      },
+      "a1e1": {
+        "workflow_end": { "type": "standard", "state": "success" }
+      },
+      "workflow_end": {}
+    },
+    "groups": [],
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "domain": { "title": "domain", "type": "string" },
+        "sans": {
+          "title": "sans",
+          "type": "array",
+          "items": { "type": "string" }
+        },
+        "key_type": { "title": "key_type", "type": "string", "default": "rsa2048" },
+        "secrets_backend": { "title": "secrets_backend", "type": "string" },
+        "backend_config": { "title": "backend_config", "type": "object" },
+        "secret_path_prefix": { "title": "secret_path_prefix", "type": "string" }
+      },
+      "required": ["domain", "sans", "secrets_backend", "backend_config", "secret_path_prefix"]
+    },
+    "outputSchema": {
+      "type": "object",
+      "properties": {
+        "csr_pem": { "title": "csr_pem", "type": "string" },
+        "key_ref": { "title": "key_ref", "type": "string" },
+        "generate_csr_status": { "title": "generate_csr_status", "type": "string" }
+      }
+    }
+  }
+}
